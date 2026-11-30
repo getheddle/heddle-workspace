@@ -37,3 +37,21 @@ def test_doctor_flags_gitignore_drift(tmp_path: Path, capsys) -> None:
     out = capsys.readouterr().out
     assert exit_code == 1
     assert ".gitignore drift" in out
+
+
+def test_doctor_flags_retired_v08_symlinks(tmp_path: Path, capsys) -> None:
+    root = tmp_path / "workspace"
+    root.mkdir()
+    _init_manifest(root)
+    (root / "references").symlink_to("heddle-workspace/references")
+    claude_link = root / ".claude" / "skills" / "hooman-assistant"
+    claude_link.parent.mkdir(parents=True)
+    claude_link.symlink_to("../../heddle-workspace/skills/hooman-assistant")
+
+    exit_code = doctor.run(argparse.Namespace(cwd=root))
+
+    out = capsys.readouterr().out
+    assert exit_code == 1
+    assert "retired v0.8.1 symlink" in out
+    assert "references" in out
+    assert ".claude/skills/hooman-assistant" in out
