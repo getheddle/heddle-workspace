@@ -19,6 +19,10 @@ else, the root still applies. A closer instruction never loosens
 `decisions.1` or `decisions.4` without the principal's explicit call
 (Hooman Method `v1.4.1`, `rec.2`).
 
+<!-- If this repo is also worked on standalone (without the enclosing workspace root),
+     uncomment a proj.1 Governance section here naming Hooman Method v1.4.1 and its
+     GitHub link, plus `.agents/guarded-paths` (proj.5). -->
+
 ## What this repo is
 
 One line on the repo's role in the workspace and its primary

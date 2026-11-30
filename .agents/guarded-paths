@@ -1,6 +1,7 @@
 AGENTS.md
 CLAUDE.md
 anchors/*
-skills/*/SKILL.md
+skills/**
 agents/*.md
+templates/**
 .agents/guarded-paths

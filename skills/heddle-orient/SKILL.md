@@ -123,10 +123,13 @@ Schema, well-known capability keys, and consumption rules:
 1. State whether you're in workspace mode or single-repo mode, and what
    you're about to touch. In workspace mode, list the siblings present
    and the machine profile (or note that none is set).
-2. In a Hooman Method (`v1.4.1`) workspace, follow `entry.1`–`entry.3`:
-   lead with the single next action, then the state that matters and
-   binding constraints (invariants, `.agents/guarded-paths`), and list
-   items waiting on the principal oldest-first with age.
+2. In a Hooman Method (`v1.4.1`) workspace, apply `entry.1`–`entry.3`
+   from `hooman-assistant`: lead with the single next action, relevant
+   state, and binding constraints (invariants, `.agents/guarded-paths`,
+   and exclusion zones — what must not be touched); check direction fit
+   against in-flight tracks, decisions, and open PRs before acting
+   (`entry.2`); and list items waiting on the principal oldest-first
+   with age (`entry.3`).
 3. If the change is multi-repo (e.g., a schema change), invoke
    `/heddle-contract-sync` before committing in either repo.
 4. If you are unsure which invariants apply, invoke `/heddle-invariants`.

@@ -8,7 +8,7 @@ Install the `hooman-assistant` skill once per machine; this repo carries no vend
 
 - **Gates:** `uv run pytest -q`, `shellcheck install.sh`, `uv run workspace doc-check --repo heddle-workspace`
 - **Guarded paths:** `.agents/guarded-paths` (change only through PRs the principal merges)
-- **Anchors / invariants / changelog:** `anchors/`, `CHANGELOG.md`
+- **Records:** `anchors/` (invariants & philosophy), `CHANGELOG.md` (behavioural decisions & migrations), and the enclosing workspace's `roadmap/README.md` (tracks, dated decisions & next action)
 
 ## Purpose
 

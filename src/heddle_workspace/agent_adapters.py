@@ -80,6 +80,45 @@ def install(
         results.extend(_install_windsurf(root, src_root))
     if install_zed:
         results.extend(_install_zed(root))
+    results.extend(
+        _prune_retired_symlinks(
+            root,
+            codex_home=(codex_home or default_codex_home()) if install_codex else None,
+        )
+    )
+    return results
+
+
+RETIRED_WORKSPACE_SYMLINKS: tuple[str, ...] = (
+    "references",
+    ".agents/skills/hooman-assistant",
+    ".claude/skills/hooman-assistant",
+    ".cline/skills/hooman-assistant",
+    ".devin/skills/hooman-assistant",
+    ".qwen/skills/hooman-assistant",
+    ".windsurf/skills/hooman-assistant",
+)
+
+
+def _prune_retired_symlinks(
+    workspace_root: Path, *, codex_home: Path | None = None
+) -> list[LinkResult]:
+    """Remove retired v0.8.1 toolkit symlinks (`references`, `hooman-assistant`).
+
+    Never touches real (non-symlink) files or directories.
+    """
+    candidates = [workspace_root / rel for rel in RETIRED_WORKSPACE_SYMLINKS]
+    if codex_home is not None:
+        candidates.append(codex_home.expanduser() / "skills" / "heddle" / "hooman-assistant")
+
+    results: list[LinkResult] = []
+    for path in candidates:
+        if not path.is_symlink():
+            continue
+        target = os.readlink(path)
+        if "heddle-workspace" in target or not path.exists():
+            path.unlink()
+            results.append(LinkResult("removed", path, f"retired v0.8.1 symlink ({target})"))
     return results
 
 

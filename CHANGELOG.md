@@ -34,18 +34,29 @@ the next `install.sh` and need no note.
   `workspace references` CLI subcommand, the `--references` flag on
   `workspace agent-adapters install`, and the references-pin check in
   `workspace doctor`.
-  - **Migration:** In already-installed workspaces, remove the root
-    `references` symlink and `.claude/skills/hooman-assistant` symlink (so
-    the retired v0.8.1 copy no longer shadows your machine-level install),
-    install `hooman-assistant` `v1.4.1` once per machine from
+  - **Migration:** In already-installed workspaces, re-run
+    `./heddle-workspace/bin/install-agent-adapters --workspace .` to prune
+    retired `references` and `hooman-assistant` symlinks across all managed
+    adapter directories (`.agents/`, `.claude/`, `.cline/`, `.devin/`,
+    `.qwen/`, `.windsurf/`, and `$CODEX_HOME/skills/heddle/`), or remove
+    them manually (`workspace doctor` now flags leftover retired symlinks).
+    Install `hooman-assistant` `v1.4.1` once per machine from
     `hooman/hooman-method` releases, update root `AGENTS.md` to declare
-    `v1.4.1` (`proj.1`), and add `.agents/guarded-paths` (`proj.5`).
+    `v1.4.1` (`proj.1`), and run `workspace scaffold` (or create
+    `.agents/guarded-paths` manually per `proj.5`).
 
 ### Added
 
 - **Hooman Method `v1.4.1` governance in `heddle-workspace`** (`AGENTS.md`
   `proj.1` header, `@AGENTS.md` import in `CLAUDE.md`, and
-  `.agents/guarded-paths` per `proj.5`).
+  `.agents/guarded-paths` per `proj.5`), plus `.agents/guarded-paths`
+  scaffolding in `workspace init` / `workspace scaffold`
+  (`templates/workspace-init/guarded-paths`).
+- **Retired v0.8.1 symlink cleanup and detection:** `workspace
+  agent-adapters install` prunes retired `references` and
+  `hooman-assistant` symlinks across all managed adapter dirs (never
+  touching real files/dirs), and `workspace doctor` flags any leftover
+  retired symlinks.
 - **`/heddle-preflight` support for `heddle-workspace`:** added to the
   repo-detection table with its verification suite (`uv run pytest -q`,
   `shellcheck install.sh`, `uv run workspace doc-check --repo heddle-workspace`).
@@ -54,32 +65,6 @@ the next `install.sh` and need no note.
   doc-check` M1 covers them. Applied to the contract reviewer,
   `/heddle-contract-sync` and the invariant guard: 30 more paths are now
   checked, all resolving.
-
-### Changed
-
-- **`/cross-repo-pr`:** aligned Step 4–5 with Hooman Method `v1.4.1`
-  draft-PR checkpoints (`cp.1`) and principal-only merging (`decisions.4`).
-- **`/heddle-orient`:** added `entry.1`–`entry.3` re-entry cues (next
-  action, binding constraints, aging items waiting on the principal).
-- **`agents/maintenance-implementer.md`:** replaced retired v0.8.1
-  `C-M`/`contracts.md`/`sprint-feedback` outputs and `~/.claude/CLAUDE.md`
-  citation with v1.4.1 draft-PR checkpoints (`cp.1`–`cp.2`).
-- **`skills/INDEX.md` and `templates/`:** replaced retired
-  `chat-first-project-development.md` v0.4 and `references/UPSTREAM`
-  pointers with Hooman Method `v1.4.1`.
-
-### Fixed
-
-- **`/heddle-preflight` (heddle):** aligned type-check command from
-  `uv run pyright src/` to `uv run --with pyright pyright`, matching
-  `heddle/.github/workflows/ci.yml`'s gated-dirs check.
-- **`/heddle-orient` and `AGENTS.md`:** removed stale `*(stub)*` markers
-  on `maintenance-planner`, `maintenance-implementer`, and
-  `audit-cycle-coordinator` (validated 2026-05-19, matching
-  `agents/INDEX.md`).
-
-### Added
-
 - **`workspace doc-check` M3: registered claims.** A repo's `doc-claims.yaml`
   lists exact written claims and their source: a regex in a file must equal a
   `value`, a `toml` key, a `json_count`, a `line_count`, or a repo's
@@ -87,7 +72,6 @@ the next `install.sh` and need no note.
   can be repo-qualified to read another checked-out repo; a source in a repo
   that isn't checked out counts as unchecked. A pattern that stops matching
   fails, so a claim can't rot silently.
-
 - **`workspace doc-check`** — mechanical checks on written claims across the
   getheddle repos, the CI layer of repo dreaming (Heddle-Platform
   `roadmap/repo-dreaming.md`). **M1:** a path that starts with a repo name
@@ -108,6 +92,32 @@ the next `install.sh` and need no note.
   annotations, with paths relative to the checkout root. On 2026-11-09 the getheddle repos check clean (308 claims);
   against heddle-workspace before #12 it flags the dead `Models/` paths in
   `/cross-repo-pr` and both dead hook patterns.
+
+### Changed
+
+- **`/cross-repo-pr`:** aligned Steps 3–5 with Hooman Method `v1.4.1`
+  draft-PR checkpoints (`cp.1`, `cp.6`) and principal-only merging
+  (`decisions.4`).
+- **`/heddle-orient`:** added `entry.1`–`entry.3` re-entry cues (next
+  action, binding constraints including exclusion zones, direction fit,
+  and aging items waiting on the principal).
+- **`agents/maintenance-implementer.md`:** replaced retired v0.8.1
+  `C-M`/`contracts.md`/`sprint-feedback` outputs and `~/.claude/CLAUDE.md`
+  citation with v1.4.1 draft-PR checkpoints (`cp.1`–`cp.2`, `cp.5`–`cp.6`,
+  `cp.8`, `tranche.4`).
+- **`skills/INDEX.md` and `templates/`:** replaced retired
+  `chat-first-project-development.md` v0.4 and `references/UPSTREAM`
+  pointers with Hooman Method `v1.4.1`.
+
+### Fixed
+
+- **`/heddle-preflight` (heddle):** aligned type-check command from
+  `uv run pyright src/` to `uv run --with pyright pyright`, matching
+  `heddle/.github/workflows/ci.yml`'s gated-dirs check.
+- **`/heddle-orient` and `AGENTS.md`:** removed stale `*(stub)*` markers
+  on `maintenance-planner`, `maintenance-implementer`, and
+  `audit-cycle-coordinator` (validated 2026-05-19, matching
+  `agents/INDEX.md`).
 
 ### Changed
 

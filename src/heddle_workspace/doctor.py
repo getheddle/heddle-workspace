@@ -8,7 +8,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from heddle_workspace import git, manifest
+from heddle_workspace import agent_adapters, git, manifest
 from heddle_workspace.manifest import LOCAL_ONLY_DIR
 
 PUBLIC_ACK_FILENAME = ".umbrella-public-ok"
@@ -46,6 +46,16 @@ def run(args: argparse.Namespace) -> int:
     vis_problem = _check_umbrella_visibility(root, m.umbrella_remote)
     if vis_problem:
         problems.append(vis_problem)
+
+    # Flag retired v0.8.1 symlinks (`references`, `*/skills/hooman-assistant`)
+    # so half-migrated workspaces do not report clean (verify.2).
+    for rel in agent_adapters.RETIRED_WORKSPACE_SYMLINKS:
+        candidate = root / rel
+        if candidate.is_symlink():
+            problems.append(
+                f"  retired v0.8.1 symlink still present: {rel} "
+                "(run `workspace agent-adapters install` or remove it)"
+            )
 
     print()
     if problems:

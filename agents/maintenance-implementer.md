@@ -1,6 +1,6 @@
 ---
 name: maintenance-implementer
-description: Executes one session from a maintenance cycle subfolder (`session-starters/<cycle>/<letter>-<theme>.md`), making the smallest correct change in the target sibling repo and recording checkpoint evidence on the cycle's draft PR. Validated 2026-05-19 after human review of the field-test diff.
+description: Executes one session from a maintenance cycle subfolder (`session-starters/<cycle>/<letter>-<theme>.md`), making the smallest correct change in the target sibling repo and recording checkpoint evidence on the cycle's draft PR. Field-tested 2026-05-19 (draft-PR checkpoint output updated for v1.4.1 on 2026-11-29; re-validation pending).
 status: validated
 ---
 
@@ -31,9 +31,12 @@ Execute exactly one lettered session brief from a maintenance cycle.
   per cycle is the default; one per letter is also acceptable for
   large surgeries — the brief says which), tracked via a **draft PR**
   checkpoint (`cp.1`–`cp.2`: push each step, then tick the box with the
-  checked commit and command output; never merge — `decisions.4`).
+  checked commit and command output; isolate edits to existing tests in
+  their own commit per `cp.8`; leave the PR as a draft and never merge
+  per `cp.6` / `decisions.4`).
 - On blocker: do not force a fix. Push current state, record the blocker
-  on the draft PR and in the session report (`cp.5`), and stop.
+  and ask one clear question in both the draft PR and the session
+  (`cp.5`, `tranche.4`), and stop.
 
 ## Constraints
 

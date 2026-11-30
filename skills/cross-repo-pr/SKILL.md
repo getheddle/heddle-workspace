@@ -78,8 +78,7 @@ Before either PR exists, draft both bodies. They must:
   with file paths, so a reviewer of one side can sanity-check the
   other without context-switching repos.
 
-Use this template per side (compatible with Hooman Method `v1.4.1`
-draft-PR checkpoints):
+Use this template per side (matches Hooman Method `v1.4.1` `checkpoint.md`):
 
 ```markdown
 ## Envelope
@@ -107,19 +106,22 @@ Paired with getheddle/<other-repo>#<NNN>.
 - `heddle-sdk/jvm/core/src/main/kotlin/heddle/sdk/Models.kt` (Xxx)
 
 ## Checklist
-- [ ] /heddle-preflight in heddle/
-- [ ] /heddle-preflight in heddle-sdk/
-- [ ] /heddle-contract-sync reports clean
-- [ ] Principal merges upstream before downstream
+- [ ] 1. Design: approach written here, before any code
+- [ ] 2. /heddle-preflight in heddle/
+- [ ] 3. /heddle-preflight in heddle-sdk/
+- [ ] 4. /heddle-contract-sync reports clean
+- [ ] 5. Summary with evidence; side effects undone or listed
 ```
 
-## Step 4 — Open both draft PRs, then cross-link
+## Step 4 — Open (or cross-link) both draft PRs
 
-Open `heddle` first (upstream) as a **draft PR** (`--draft`), then
-`heddle-sdk` (downstream) as a **draft PR**. Immediately after the
-second is created, edit the **first PR's body** to fill in the
-downstream PR number. The downstream body already has the upstream
-number from when you drafted it (you opened upstream first).
+Per Hooman Method `cp.1`, open both **draft PRs** (`--draft`) on the
+paired branches **before writing code** with `1. Design` pushed first:
+open `heddle` first (upstream), then `heddle-sdk` (downstream).
+Immediately after the second draft PR is created, edit the **first
+PR's body** to fill in the downstream PR number. (If either draft PR
+already exists from step 1, update both bodies here to cross-link and
+verify the contract-artifacts list.)
 
 Use the GitHub MCP if available (`mcp__github__*`) or `gh pr create --draft`.
 Pass the body via heredoc or `--body-file` to preserve formatting.
@@ -127,12 +129,12 @@ Pass the body via heredoc or `--body-file` to preserve formatting.
 ## Step 5 — Merge order (principal's act)
 
 **Never merge either PR yourself** (Hooman Method `decisions.4`: merging
-is the principal's act). Leave both PRs as drafts and note the required
-merge order clearly for the principal:
+is the principal's act). Leave both PRs as drafts (`cp.6`) and note the
+required merge order clearly in the PR summary for the principal:
 
-**Upstream merges first.** After the principal merges the upstream PR,
-re-run CI on the downstream PR against the now-merged upstream `main`,
-and the principal merges downstream second.
+**Principal merges upstream first.** After the principal merges the
+upstream PR, re-run CI on the downstream PR against the now-merged
+upstream `main`, and the principal merges downstream second.
 
 Never merge both simultaneously — if upstream fails after merge for
 any reason and downstream is already merged, you've shipped a

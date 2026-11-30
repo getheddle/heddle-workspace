@@ -12,7 +12,7 @@ Install the `hooman-assistant` skill once per machine; workspaces do not vendor 
 
 - **Guarded paths:** `.agents/guarded-paths` (change only through PRs the principal merges)
 - **Gates:** `./ws doctor`, `./ws doc-check`
-- **Records:** `roadmap/README.md` (tracks & next actions), `heddle-workspace/anchors/` (invariants & philosophy)
+- **Records:** `roadmap/README.md` (tracks & next actions), `roadmap/<track>.md` (dated decisions), `heddle-workspace/anchors/` (invariants & philosophy)
 
 ## Shared agent guidance
 
