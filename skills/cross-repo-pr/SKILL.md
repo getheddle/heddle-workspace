@@ -78,9 +78,20 @@ Before either PR exists, draft both bodies. They must:
   with file paths, so a reviewer of one side can sanity-check the
   other without context-switching repos.
 
-Use this template per side:
+Use this template per side (compatible with Hooman Method `v1.4.1`
+draft-PR checkpoints):
 
 ```markdown
+## Envelope
+
+- **Outcome:** <verified environment state when done>
+- **Why:** <1–2 sentences on motivation>
+- **In scope:** <contract artifacts and files touched>
+- **Excluded:** <what must not change>
+- **Proof:** </heddle-preflight on both repos + /heddle-contract-sync clean>
+- **Stop conditions:** <drift, codec parity break, or missing side>
+- **Authority:** <branch + draft PR only; principal merges>
+
 ## Summary
 
 Paired with getheddle/<other-repo>#<NNN>.
@@ -95,33 +106,35 @@ Paired with getheddle/<other-repo>#<NNN>.
 - `heddle-sdk/swift/Sources/HeddleActor/Models.swift` (Xxx)
 - `heddle-sdk/jvm/core/src/main/kotlin/heddle/sdk/Models.kt` (Xxx)
 
-### Why
-<1–3 sentences on the change motivation, not the mechanics.>
-
-## Test plan
+## Checklist
 - [ ] /heddle-preflight in heddle/
 - [ ] /heddle-preflight in heddle-sdk/
 - [ ] /heddle-contract-sync reports clean
-- [ ] Upstream merged before downstream
+- [ ] Principal merges upstream before downstream
 ```
 
-## Step 4 — Open both PRs, then cross-link
+## Step 4 — Open both draft PRs, then cross-link
 
-Open `heddle` first (upstream), then `heddle-sdk` (downstream).
-Immediately after the second is created, edit the **first PR's body**
-to fill in the downstream PR number. The downstream body already has
-the upstream number from when you drafted it (you opened upstream
-first).
+Open `heddle` first (upstream) as a **draft PR** (`--draft`), then
+`heddle-sdk` (downstream) as a **draft PR**. Immediately after the
+second is created, edit the **first PR's body** to fill in the
+downstream PR number. The downstream body already has the upstream
+number from when you drafted it (you opened upstream first).
 
-Use the GitHub MCP if available (`mcp__github__*`) or `gh pr create`.
-Pass the body via heredoc to preserve formatting.
+Use the GitHub MCP if available (`mcp__github__*`) or `gh pr create --draft`.
+Pass the body via heredoc or `--body-file` to preserve formatting.
 
-## Step 5 — Merge order
+## Step 5 — Merge order (principal's act)
 
-**Upstream merges first.** Then re-run CI on the downstream PR
-against the now-merged upstream `main`, and merge downstream second.
+**Never merge either PR yourself** (Hooman Method `decisions.4`: merging
+is the principal's act). Leave both PRs as drafts and note the required
+merge order clearly for the principal:
 
-Never squash both simultaneously — if upstream fails after merge for
+**Upstream merges first.** After the principal merges the upstream PR,
+re-run CI on the downstream PR against the now-merged upstream `main`,
+and the principal merges downstream second.
+
+Never merge both simultaneously — if upstream fails after merge for
 any reason and downstream is already merged, you've shipped a
 downstream that references an upstream that no longer exists.
 

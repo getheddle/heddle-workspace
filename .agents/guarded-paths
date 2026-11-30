@@ -1,0 +1,6 @@
+AGENTS.md
+CLAUDE.md
+anchors/*
+skills/*/SKILL.md
+agents/*.md
+.agents/guarded-paths

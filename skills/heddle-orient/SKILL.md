@@ -97,10 +97,9 @@ getheddle.github.io           org-level overview site (planned → getheddle.dev
   `/audit-cycle` for the full audit → plan → implement loop). Type
   catalog in `heddle-workspace/docs/AUDITS.md`; doc audits split into
   `docs-editorial` / `docs-technical` / `docs-persona`.
-- "Plan a maintenance cycle from this audit" → `maintenance-planner`
-  *(stub)*. Implement one letter → `maintenance-implementer` *(stub)*.
-  Run the whole loop, possibly scheduled → `audit-cycle-coordinator`
-  *(stub)*.
+- "Plan a maintenance cycle from this audit" → `maintenance-planner`.
+  Implement one letter → `maintenance-implementer`. Run the whole loop,
+  possibly scheduled → `audit-cycle-coordinator`.
 
 ## Machine profile
 
@@ -124,9 +123,13 @@ Schema, well-known capability keys, and consumption rules:
 1. State whether you're in workspace mode or single-repo mode, and what
    you're about to touch. In workspace mode, list the siblings present
    and the machine profile (or note that none is set).
-2. If the change is multi-repo (e.g., a schema change), invoke
+2. In a Hooman Method (`v1.4.1`) workspace, follow `entry.1`–`entry.3`:
+   lead with the single next action, then the state that matters and
+   binding constraints (invariants, `.agents/guarded-paths`), and list
+   items waiting on the principal oldest-first with age.
+3. If the change is multi-repo (e.g., a schema change), invoke
    `/heddle-contract-sync` before committing in either repo.
-3. If you are unsure which invariants apply, invoke `/heddle-invariants`.
+4. If you are unsure which invariants apply, invoke `/heddle-invariants`.
 
 Output a short summary back to the user once oriented:
 

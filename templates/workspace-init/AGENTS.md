@@ -6,9 +6,13 @@ and one or more consuming applications as flat siblings.
 
 ## Governance
 
-Governed by the [Hooman Method](https://github.com/hooman/hooman-method)
-(operating rules: the `hooman-assistant` skill). Pinned projection:
-`references/UPSTREAM`.
+Governed by the [Hooman Method](https://github.com/hooman/hooman-method) **`v1.4.1`**
+([agent rules](https://github.com/hooman/hooman-method/blob/v1.4.1/skills/hooman-assistant/SKILL.md)).
+Install the `hooman-assistant` skill once per machine; workspaces do not vendor copies of the method.
+
+- **Guarded paths:** `.agents/guarded-paths` (change only through PRs the principal merges)
+- **Gates:** `./ws doctor`, `./ws doc-check`
+- **Records:** `roadmap/README.md` (tracks & next actions), `heddle-workspace/anchors/` (invariants & philosophy)
 
 ## Shared agent guidance
 
@@ -59,14 +63,13 @@ which kind you are doing** and follow the rules for that kind.
 | **Feature work** | New module, contrib, feature, cross-repo coordination, design exploration | [`roadmap/`](roadmap/) | [`roadmap/README.md`](roadmap/README.md) |
 | **Maintenance work** | Repository review fixes, security audit, dep/lang upgrades, perf optimization, doc drift pass, schema audit | [`session-starters/<cycle>/`](session-starters/) | [`session-starters/README.md`](session-starters/README.md) |
 
-**Feature work** is Chat-designed then Code-implemented. The
-persistent home is a `roadmap/<track>.md` file. The bridge from
-roadmap thinking to an executable session is a loose prompt file in
-`session-starters/`.
+**Feature work** lives in `roadmap/<track>.md` (first line is the
+next concrete action — the re-entry surface per `proj.2`). Tranches
+execute on isolated branches with a draft PR as checkpoint (`cp.1`).
 
-**Maintenance work** is review-driven and Code-executed. The
-persistent home is a **cycle subfolder** inside `session-starters/`,
-with a `0-roadmap-overview.md` index plus thematic sibling sessions
+**Maintenance work** is review-driven. The persistent home is a
+**cycle subfolder** inside `session-starters/`, with a
+`0-roadmap-overview.md` index plus thematic sibling sessions
 lettered A through K. The source of items is always a review
 artifact (audit report) under [`audits/`](audits/) — never invented
 from imagination.

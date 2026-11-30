@@ -15,9 +15,9 @@ Context files layer from broad to narrow:
 Closer files win for the rules they state, and inherit everything they
 don't state from the next level out. So this file overrides the
 workspace root only where the two speak to the same rule; everywhere
-else, the root still applies. (See *Context-file precedence → Nested
-AGENTS.md as the natural application* in
-`chat-first-project-development.md` v0.4.)
+else, the root still applies. A closer instruction never loosens
+`decisions.1` or `decisions.4` without the principal's explicit call
+(Hooman Method `v1.4.1`, `rec.2`).
 
 ## What this repo is
 

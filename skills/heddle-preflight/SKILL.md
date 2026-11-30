@@ -24,6 +24,7 @@ First, apply the workspace check from
 | Marker | Repo |
 |---|---|
 | `pyproject.toml` with `name = "heddle-ai"` | `heddle` |
+| `pyproject.toml` with `name = "heddle-workspace"` | `heddle-workspace` |
 | `Package.swift` + `dotnet/` | `heddle-sdk` |
 | `EVOLUTION_LOG.md` + `decisions/` | `warp-design` |
 | `Package.swift` + `Sources/Warp` (eventually) | `warp` (planned) |
@@ -44,8 +45,8 @@ preflight and skip rather than guess.
 uv run ruff check src/ tests/
 uv run ruff format --check src/ tests/
 
-# Type-check (strict)
-uv run pyright src/
+# Type-check (gated dirs per [tool.pyright] in pyproject.toml — matches CI)
+uv run --with pyright pyright
 
 # Exported schemas in sync with the Pydantic models (CI runs this)
 uv run python tools/export_schemas.py --check
@@ -94,6 +95,19 @@ swift build --package-path examples/swift/echo-worker
 
 # Docs build
 uvx --from mkdocs --with mkdocs-material mkdocs build --strict
+```
+
+## heddle-workspace
+
+```bash
+# Unit tests
+uv run pytest -q
+
+# Shell lint on install.sh (CI runs this)
+shellcheck install.sh
+
+# Written-claims check (repo-qualified paths, hook patterns, links)
+uv run workspace doc-check --repo heddle-workspace
 ```
 
 ## warp-design
