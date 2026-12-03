@@ -55,3 +55,13 @@ def test_detect_skips_local_only_and_hidden(tmp_path: Path) -> None:
 
     names = [p.name for p, _, _ in init.detect_child_repos(tmp_path)]
     assert names == ["visible"]
+
+
+def test_scaffold_writes_guarded_paths(tmp_path: Path) -> None:
+    init._scaffold_workflow_conventions(tmp_path, "demo-ws")
+
+    guarded = tmp_path / ".agents" / "guarded-paths"
+    assert guarded.is_file()
+    content = guarded.read_text()
+    assert "AGENTS.md" in content
+    assert ".agents/guarded-paths" in content

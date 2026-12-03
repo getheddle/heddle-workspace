@@ -27,7 +27,8 @@ def test_install_links_claude_and_codex_adapters(tmp_path: Path) -> None:
     assert (workspace / ".devin" / "skills" / "heddle-orient").is_symlink()
     assert (workspace / ".qwen" / "skills" / "heddle-orient").is_symlink()
     assert (workspace / ".windsurf" / "skills" / "heddle-orient").is_symlink()
-    assert (workspace / "references").is_symlink()
+    assert not (workspace / "references").exists()
+    assert not (workspace / ".claude" / "skills" / "hooman-assistant").exists()
     assert (workspace / "GEMINI.md").is_symlink()
     assert (workspace / "QWEN.md").is_symlink()
     assert (workspace / ".rules").is_symlink()
@@ -44,7 +45,6 @@ def test_install_links_claude_and_codex_adapters(tmp_path: Path) -> None:
     assert (
         codex_home / "skills" / "heddle" / "heddle-preflight"
     ).resolve() == (toolkit / "skills" / "heddle-preflight").resolve()
-    assert (workspace / "references").resolve() == (toolkit / "references").resolve()
     assert (workspace / "GEMINI.md").resolve() == (workspace / "AGENTS.md").resolve()
     assert (
         "Use `AGENTS.md` as the canonical workspace instructions"
@@ -114,3 +114,41 @@ def test_install_agent_adapters_shim_accepts_no_extra_args(tmp_path: Path) -> No
 
     assert (workspace / ".agents" / "skills" / "heddle-orient").is_symlink()
     assert (codex_home / "skills" / "heddle" / "heddle-orient").is_symlink()
+
+
+def test_install_prunes_retired_v08_symlinks_but_keeps_real_dirs(tmp_path: Path) -> None:
+    workspace = tmp_path / "workspace"
+    codex_home = tmp_path / "codex"
+    workspace.mkdir()
+    (workspace / "AGENTS.md").write_text("# Agent instructions\n")
+
+    # Simulate retired v0.8.1 symlinks pointing into the now-deleted toolkit paths.
+    (workspace / "references").symlink_to("heddle-workspace/references")
+    for rel in (
+        ".claude/skills/hooman-assistant",
+        ".windsurf/skills/hooman-assistant",
+    ):
+        link = workspace / rel
+        link.parent.mkdir(parents=True, exist_ok=True)
+        link.symlink_to("../../heddle-workspace/skills/hooman-assistant")
+    codex_link = codex_home / "skills" / "heddle" / "hooman-assistant"
+    codex_link.parent.mkdir(parents=True, exist_ok=True)
+    codex_link.symlink_to("/nonexistent/heddle-workspace/skills/hooman-assistant")
+
+    # A real (non-symlink) user-owned directory must never be deleted.
+    real_dir = workspace / ".agents" / "skills" / "hooman-assistant"
+    real_dir.mkdir(parents=True)
+    (real_dir / "SKILL.md").write_text("user-owned\n")
+
+    results = agent_adapters.install(workspace, codex_home=codex_home)
+
+    removed_paths = {r.path for r in results if r.action == "removed"}
+    assert (workspace / "references") in removed_paths
+    assert (workspace / ".claude" / "skills" / "hooman-assistant") in removed_paths
+    assert (workspace / ".windsurf" / "skills" / "hooman-assistant") in removed_paths
+    assert codex_link in removed_paths
+    assert not (workspace / "references").is_symlink()
+    assert not (workspace / ".claude" / "skills" / "hooman-assistant").is_symlink()
+    assert not (workspace / ".windsurf" / "skills" / "hooman-assistant").is_symlink()
+    assert not codex_link.is_symlink()
+    assert (real_dir / "SKILL.md").read_text() == "user-owned\n"

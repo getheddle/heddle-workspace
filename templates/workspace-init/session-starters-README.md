@@ -9,9 +9,10 @@ executable work. Two kinds of files live here:
    and optimization work organized as a cycle of sibling sessions.
    Each cycle lives in its own subfolder.
 
-For the brief-authoring discipline that produces these sessions — the
-R1 brief, the review rounds, then implementation — see *The cycle-brief
-protocol* in `chat-first-project-development.md` v0.4.
+Under Hooman Method `v1.4.1`, active execution tranches use a **draft PR
+as checkpoint** (`checkpoint.md`, `cp.1`–`cp.8`) rather than brief/feedback
+relays. Maintenance cycles and legacy loose prompts remain here as records
+and structured audit-to-cycle slices.
 
 ## Maintenance-cycle pattern
 

@@ -1,5 +1,15 @@
 # AGENTS.md — heddle-workspace
 
+## Governance
+
+Governed by the [Hooman Method](https://github.com/hooman/hooman-method) **`v1.4.1`**
+([agent rules](https://github.com/hooman/hooman-method/blob/v1.4.1/skills/hooman-assistant/SKILL.md)).
+Install the `hooman-assistant` skill once per machine; this repo carries no vendored copy.
+
+- **Gates:** `uv run pytest -q`, `shellcheck install.sh`, `uv run workspace doc-check --repo heddle-workspace`
+- **Guarded paths:** `.agents/guarded-paths` (change only through PRs the principal merges)
+- **Records:** `anchors/` (invariants & philosophy), `CHANGELOG.md` (behavioural decisions & migrations), and the enclosing workspace's `roadmap/README.md` (tracks, dated decisions & next action)
+
 ## Purpose
 
 You are an AI coding agent working in one of the `getheddle/*` repositories.
@@ -70,11 +80,11 @@ job. Defined in [`agents/INDEX.md`](agents/INDEX.md):
   under `audits/<repo>-audits/`. Type catalog in
   [`docs/AUDITS.md`](docs/AUDITS.md); persona catalog in
   [`docs/AUDIENCE_PERSONAS.md`](docs/AUDIENCE_PERSONAS.md).
-- `maintenance-planner` — *(stub)* converts an audit into a
+- `maintenance-planner` — converts an audit into a
   `session-starters/<repo>-<topic>-<date>/` cycle.
-- `maintenance-implementer` — *(stub)* executes one lettered session
+- `maintenance-implementer` — executes one lettered session
   from a maintenance cycle.
-- `audit-cycle-coordinator` — *(stub)* drives the audit → plan →
+- `audit-cycle-coordinator` — drives the audit → plan →
   implement loop end-to-end; invocable on a schedule.
 
 ### Agent adapters
