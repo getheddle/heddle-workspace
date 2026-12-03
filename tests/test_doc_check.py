@@ -171,6 +171,28 @@ def test_m2_hook_patterns_must_match_a_tracked_file(tmp_path: Path) -> None:
     assert "*heddle-sdk/dotnet/src/*/Models/*" in report.failures[0].message
 
 
+def test_m2_shell_hook_patterns_must_match_a_tracked_file(tmp_path: Path) -> None:
+    script = (
+        "#!/usr/bin/env bash\n"
+        'case "$1" in --flag) ;; esac\n'
+        'case "$f" in\n'
+        "  *heddle/schemas/v1/*|*heddle-sdk/dotnet/src/*/Missing/*) echo warn ;;\n"
+        "esac\n"
+    )
+    _repo(tmp_path, "heddle", {"schemas/v1/task.schema.json": "{}\n"})
+    _repo(tmp_path, "heddle-sdk", {"dotnet/src/Heddle.Sdk/Wire.cs": "//\n"})
+    _repo(
+        tmp_path,
+        "heddle-workspace",
+        {
+            "hooks/guard-readonly.sh": script,
+        },
+    )
+    report = doc_check.run_checks(tmp_path)
+    assert [f.check for f in report.failures] == ["M2"]
+    assert "*heddle-sdk/dotnet/src/*/Missing/*" in report.failures[0].message
+
+
 def test_target_repo_fails_own_files_and_warns_on_references_into_it(
     tmp_path: Path,
 ) -> None:
