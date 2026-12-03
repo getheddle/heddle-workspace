@@ -1,7 +1,9 @@
 # CLAUDE.md — heddle-workspace
 
+@AGENTS.md
+
 Claude-specific notes. The canonical agent instructions live in
-[`AGENTS.md`](AGENTS.md) — read that first.
+[`AGENTS.md`](AGENTS.md) — imported above.
 
 ## Claude-specific notes
 

@@ -1,10 +1,10 @@
 # findings-from-chat
 
-Findings inbox — an append-only log for drive-by observations noticed
-during Chat sessions. See *The findings inbox* in
-`chat-first-project-development.md` v0.4. Sweep it at session close
-(*Session close*) and dispatch entries into roadmap tracks or
-maintenance cycles as they earn attention.
+Findings list — an append-only log for off-task observations noticed
+during a session (Hooman Method `v1.4.1`, `proj.8`). One line per
+finding; never detour from the active tranche. Promote entries into
+roadmap tracks, maintenance cycles, or (once the principal clears it,
+`decisions.1`) public issues when they earn attention.
 
 Entry shape: `- **YYYY-MM-DD** — <description>. [open|dispatched|closed]`
 

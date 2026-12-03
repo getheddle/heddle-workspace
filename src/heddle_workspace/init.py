@@ -165,6 +165,7 @@ def _ensure_local_only(root: Path) -> None:
 
 _SCAFFOLD_FILES = {
     "AGENTS.md": "AGENTS.md",
+    ".agents/guarded-paths": "guarded-paths",
     "roadmap/README.md": "roadmap-README.md",
     "session-starters/README.md": "session-starters-README.md",
     "audits/README.md": "audits-README.md",
@@ -202,6 +203,7 @@ def _stage_and_commit(root: Path, m: Manifest) -> None:
         "README.md",
         "AGENTS.md",
         "CLAUDE.md",
+        ".agents/guarded-paths",
         "roadmap/README.md",
         "session-starters/README.md",
     ):

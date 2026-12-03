@@ -1,0 +1,9 @@
+AGENTS.md
+GEMINI.md
+QWEN.md
+.rules
+GLOSSARY.md
+HANDBOOK.md
+*-context.md
+.claude/*
+.agents/guarded-paths

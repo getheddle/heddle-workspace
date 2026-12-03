@@ -45,7 +45,6 @@ def install(
     install_devin: bool = True,
     install_gemini: bool = True,
     install_qwen: bool = True,
-    install_references: bool = True,
     install_windsurf: bool = True,
     install_zed: bool = True,
     codex_home: Path | None = None,
@@ -77,12 +76,49 @@ def install(
         results.extend(_install_gemini(root))
     if install_qwen:
         results.extend(_install_qwen(root, src_root))
-    if install_references:
-        results.extend(_install_references(root, src_root))
     if install_windsurf:
         results.extend(_install_windsurf(root, src_root))
     if install_zed:
         results.extend(_install_zed(root))
+    results.extend(
+        _prune_retired_symlinks(
+            root,
+            codex_home=(codex_home or default_codex_home()) if install_codex else None,
+        )
+    )
+    return results
+
+
+RETIRED_WORKSPACE_SYMLINKS: tuple[str, ...] = (
+    "references",
+    ".agents/skills/hooman-assistant",
+    ".claude/skills/hooman-assistant",
+    ".cline/skills/hooman-assistant",
+    ".devin/skills/hooman-assistant",
+    ".qwen/skills/hooman-assistant",
+    ".windsurf/skills/hooman-assistant",
+)
+
+
+def _prune_retired_symlinks(
+    workspace_root: Path, *, codex_home: Path | None = None
+) -> list[LinkResult]:
+    """Remove retired v0.8.1 toolkit symlinks (`references`, `hooman-assistant`).
+
+    Never touches real (non-symlink) files or directories.
+    """
+    candidates = [workspace_root / rel for rel in RETIRED_WORKSPACE_SYMLINKS]
+    if codex_home is not None:
+        candidates.append(codex_home.expanduser() / "skills" / "heddle" / "hooman-assistant")
+
+    results: list[LinkResult] = []
+    for path in candidates:
+        if not path.is_symlink():
+            continue
+        target = os.readlink(path)
+        if "heddle-workspace" in target or not path.exists():
+            path.unlink()
+            results.append(LinkResult("removed", path, f"retired v0.8.1 symlink ({target})"))
     return results
 
 
@@ -181,17 +217,6 @@ def _install_qwen(workspace_root: Path, src_root: Path) -> list[LinkResult]:
     for skill in _skills(src_root):
         results.append(_link(skill, workspace_root / ".qwen" / "skills" / skill.name))
     return results
-
-
-def _install_references(workspace_root: Path, src_root: Path) -> list[LinkResult]:
-    """Symlink the whole `references/` projection as one unit.
-
-    Unlike skills/agents (installed per-item into tool-specific discovery
-    dirs), `references/` is workspace-level content — one directory
-    symlink at the workspace root, mirroring `_install_gemini`'s
-    single-file pattern.
-    """
-    return [_link(src_root / "references", workspace_root / "references")]
 
 
 def _install_windsurf(workspace_root: Path, src_root: Path) -> list[LinkResult]:
@@ -293,7 +318,6 @@ def run(args: argparse.Namespace) -> int:
         args.devin,
         args.gemini,
         args.qwen,
-        args.references,
         args.windsurf,
         args.zed,
     ]
@@ -312,7 +336,6 @@ def run(args: argparse.Namespace) -> int:
         install_devin=args.devin,
         install_gemini=args.gemini,
         install_qwen=args.qwen,
-        install_references=args.references,
         install_windsurf=args.windsurf,
         install_zed=args.zed,
         codex_home=args.codex_home,
@@ -339,7 +362,6 @@ def run(args: argparse.Namespace) -> int:
         args.devin,
         args.gemini,
         args.qwen,
-        args.references,
         args.windsurf,
         args.zed,
     ]
