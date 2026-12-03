@@ -193,6 +193,22 @@ def test_m2_shell_hook_patterns_must_match_a_tracked_file(tmp_path: Path) -> Non
     assert "*heddle-sdk/dotnet/src/*/Missing/*" in report.failures[0].message
 
 
+def test_m2_shell_hook_checks_subsequent_case_arms(tmp_path: Path) -> None:
+    script = (
+        "#!/usr/bin/env bash\n"
+        'case "$path" in\n'
+        "  */heddle/src/*.py) echo ok ;;\n"
+        "  */heddle/nonexistent_dir/*.py) echo dead ;;\n"
+        "  *) exit 0 ;;\n"
+        "esac\n"
+    )
+    _repo(tmp_path, "heddle", {"src/heddle/app.py": "#\n"})
+    _repo(tmp_path, "heddle-workspace", {"hooks/post-edit-ruff.sh": script})
+    report = doc_check.run_checks(tmp_path)
+    assert [f.check for f in report.failures] == ["M2"]
+    assert "*/heddle/nonexistent_dir/*.py" in report.failures[0].message
+
+
 def test_target_repo_fails_own_files_and_warns_on_references_into_it(
     tmp_path: Path,
 ) -> None:
