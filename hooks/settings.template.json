@@ -7,7 +7,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"${CLAUDE_PROJECT_DIR}\"/.claude/hooks/guard-readonly.sh",
+            "command": "\"${CLAUDE_PROJECT_DIR:-.}\"/.claude/hooks/guard-readonly.sh",
             "description": "Fail-closed guard blocking direct edits to vendored heddle-sdk/schemas/ and warning on wire-protocol edits"
           }
         ]
@@ -17,7 +17,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"${CLAUDE_PROJECT_DIR}\"/.claude/hooks/guard-commit.sh",
+            "command": "\"${CLAUDE_PROJECT_DIR:-.}\"/.claude/hooks/guard-commit.sh",
             "description": "Fail-closed commit guard enforcing each repo's .agents/guarded-paths (Hooman Method proj.5)"
           }
         ]
@@ -29,7 +29,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"${CLAUDE_PROJECT_DIR}\"/.claude/hooks/post-edit-ruff.sh",
+            "command": "\"${CLAUDE_PROJECT_DIR:-.}\"/.claude/hooks/post-edit-ruff.sh",
             "description": "Auto-fix ruff issues on Python edits inside heddle/src/ or heddle/tests/"
           }
         ]

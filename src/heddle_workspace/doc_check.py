@@ -259,14 +259,28 @@ def hook_patterns(text: str) -> list[str]:
     return patterns
 
 
+_CASE_BLOCK = re.compile(
+    r"\bcase\s+[^\n]+?\bin\b(.*?)\besac\b", re.DOTALL
+)
+_CASE_ARM_HEAD = re.compile(r"^\s*\(?([^)\n#]+)\)", re.MULTILINE)
+
+
 def shell_hook_patterns(text: str) -> list[str]:
-    """Repo-scoped path patterns from ``case`` blocks in a ``hooks/*.sh`` script."""
+    """Repo-scoped path patterns from all arms of ``case`` blocks in ``hooks/*.sh``."""
     patterns: list[str] = []
-    for m in _CASE.finditer(text):
-        for raw in m.group(1).split("|"):
-            pat = raw.strip()
-            if pat and any(f"{repo}/" in pat for repo in KNOWN_REPOS):
-                patterns.append(pat)
+    # Strip full-line shell comments so comments inside case blocks don't confuse arm parsing.
+    uncommented = re.sub(r"(?m)^\s*#.*$", "", text)
+    for block in _CASE_BLOCK.finditer(uncommented):
+        body = block.group(1)
+        # Split into arms by shell case terminators (`;;`, `;&`, `;;&`).
+        for arm in re.split(r";;&|;;|;&", body):
+            m = _CASE_ARM_HEAD.match(arm)
+            if not m:
+                continue
+            for raw in m.group(1).split("|"):
+                pat = raw.strip().strip("'\"")
+                if pat and any(f"{repo}/" in pat for repo in KNOWN_REPOS):
+                    patterns.append(pat)
     return patterns
 
 
