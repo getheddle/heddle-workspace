@@ -187,6 +187,29 @@ if [[ "$mode" == "workspace" ]]; then
 fi
 
 if [[ "$install_hooks" == "1" ]]; then
+    mkdir -p "$target_abs/.claude/hooks"
+    for hook_script in "$toolkit_root"/hooks/*.sh; do
+        [[ -e "$hook_script" ]] || continue
+        hook_name="$(basename "$hook_script")"
+        hook_dst="$target_abs/.claude/hooks/$hook_name"
+        hook_target="$(relpath "$target_abs/.claude/hooks" "$hook_script")"
+        if [[ -L "$hook_dst" ]]; then
+            current="$(readlink "$hook_dst")"
+            if [[ "$current" != "$hook_target" ]]; then
+                rm "$hook_dst"
+                ln -s "$hook_target" "$hook_dst"
+                echo "updated: hooks/$hook_name"
+            else
+                echo "ok:      hooks/$hook_name"
+            fi
+        elif [[ -e "$hook_dst" ]]; then
+            echo "skip:    hooks/$hook_name (exists, not a symlink — leaving repo-local copy)"
+        else
+            ln -s "$hook_target" "$hook_dst"
+            echo "linked:  hooks/$hook_name"
+        fi
+    done
+
     settings="$target_abs/.claude/settings.json"
     template="$toolkit_root/hooks/settings.template.json"
     if [[ ! -e "$template" ]]; then

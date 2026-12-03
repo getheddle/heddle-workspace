@@ -259,13 +259,29 @@ def hook_patterns(text: str) -> list[str]:
     return patterns
 
 
+def shell_hook_patterns(text: str) -> list[str]:
+    """Repo-scoped path patterns from ``case`` blocks in a ``hooks/*.sh`` script."""
+    patterns: list[str] = []
+    for m in _CASE.finditer(text):
+        for raw in m.group(1).split("|"):
+            pat = raw.strip()
+            if pat and any(f"{repo}/" in pat for repo in KNOWN_REPOS):
+                patterns.append(pat)
+    return patterns
+
+
 def check_m2(name: str, repo: Path, repos: dict[str, Path], report: Report) -> None:
     corpus: list[str] | None = None
     for rel in tracked_files(repo):
-        if not (rel.startswith("hooks/") and rel.endswith(".json")):
+        if rel.startswith("hooks/") and rel.endswith(".json"):
+            text = (repo / rel).read_text(errors="replace")
+            patterns = hook_patterns(text)
+        elif rel.startswith("hooks/") and rel.endswith(".sh"):
+            text = (repo / rel).read_text(errors="replace")
+            patterns = shell_hook_patterns(text)
+        else:
             continue
-        text = (repo / rel).read_text(errors="replace")
-        for pattern in hook_patterns(text):
+        for pattern in patterns:
             if corpus is None:
                 corpus = [
                     f"/{repo_name}/{f}"
