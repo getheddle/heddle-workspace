@@ -34,11 +34,11 @@ jobs:
         run: uv run pytest -q
 
   shell:
-    name: shellcheck (install.sh)
+    name: shellcheck (install.sh + hooks/*.sh)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Install shellcheck
         run: sudo apt-get update && sudo apt-get install -y shellcheck
-      - name: Lint install.sh
-        run: shellcheck install.sh
+      - name: Lint shell scripts
+        run: shellcheck install.sh hooks/*.sh

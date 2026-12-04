@@ -47,6 +47,24 @@ the next `install.sh` and need no note.
 
 ### Added
 
+- **Fail-closed Claude Code hooks (`hooks/guard-readonly.sh`,
+  `hooks/guard-commit.sh`, `hooks/post-edit-ruff.sh`):** ported from
+  `capnproto-swift-workspace` and adapted for multi-repo Heddle workspaces.
+  `guard-readonly.sh` blocks direct edits to vendored `heddle-sdk/schemas/`
+  (Invariant C1) and warns on wire-protocol source/codec edits;
+  `guard-commit.sh` enforces each target repo's `.agents/guarded-paths`
+  (`proj.5`); `post-edit-ruff.sh` replaces the inert `$CLAUDE_FILE_PATHS`
+  ruff command using Claude Code's stdin JSON payload. `install.sh --hooks`
+  now symlinks `hooks/*.sh` into `.claude/hooks/`.
+  - **Migration:** Existing workspaces that copied the old
+    `hooks/settings.template.json` (which read `$CLAUDE_FILE_PATHS`) should
+    re-run `./heddle-workspace/install.sh --hooks .` to install the
+    `.claude/hooks/*.sh` symlinks and replace the old `hooks:` entries in
+    `.claude/settings.json` with the updated `hooks/settings.template.json`.
+- **`workspace doc-check` M2 support for `hooks/*.sh`:** repo-scoped `case`
+  patterns in shell hook scripts are verified against tracked files alongside
+  `hooks/*.json`.
+
 - **Hooman Method `v1.4.1` governance in `heddle-workspace`** (`AGENTS.md`
   `proj.1` header, `@AGENTS.md` import in `CLAUDE.md`, and
   `.agents/guarded-paths` per `proj.5`), plus `.agents/guarded-paths`

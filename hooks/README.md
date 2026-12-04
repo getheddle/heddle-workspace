@@ -1,69 +1,60 @@
-# hooks/ — Heddle-family Claude Code hook templates
+# hooks/ — Heddle-family Claude Code hooks
 
-Claude Code hooks run shell commands in response to tool events (Edit,
-Write, etc.). This directory holds **templates** you can merge into a
-workspace or repo's `.claude/settings.json`. The toolkit does not
-auto-install hooks — they're opt-in, because hooks run on every
-matching tool call and the right set depends on what's checked out.
+Claude Code hooks receive a JSON payload on **stdin** (`.tool_input.file_path`,
+`.tool_input.command`, `.cwd`) and run shell scripts on tool events. This
+directory holds the canonical hook scripts and a `settings.template.json` you
+can install or merge into a workspace or repo's `.claude/settings.json`.
+
+Hooks are opt-in: `install.sh --hooks` symlinks `hooks/*.sh` into
+`<target>/.claude/hooks/` and copies `settings.template.json` only when no
+`.claude/settings.json` exists.
 
 ## What's here
 
-### `settings.template.json`
-
-Two hooks tuned to a Heddle workspace:
-
-| Hook | When it fires | What it does |
+| Script | Event / Matcher | Behaviour |
 |---|---|---|
-| `PostToolUse` on Edit/Write/MultiEdit | After a Python file under any `heddle/src/` or `heddle/tests/` tree is edited | Runs `uv run ruff check --fix --quiet` on the file. Output is truncated to 20 lines. |
-| `PreToolUse` on Edit/Write/MultiEdit | Before a wire-protocol file is edited: `heddle/schemas/v1/`, heddle's `core/envelope.py`, `messages.py` or `wire_json.py`, or an SDK `Wire.*` / `Models.*` codec (.NET, Swift, JVM) | Emits a stderr reminder to run `/heddle-contract-sync` and consider `/cross-repo-pr`. Non-blocking. |
+| [`guard-readonly.sh`](guard-readonly.sh) | `PreToolUse` on `Edit\|Write\|MultiEdit\|NotebookEdit` | **Fail-closed** (`exit 2` on missing `jq`, empty/malformed JSON, or missing path). Normalizes relative paths and `..` segments, then hard-blocks (`permissionDecision: "deny"`) direct edits to vendored downstream schemas (`heddle-sdk/schemas/*` — Invariant C1). Emits a non-blocking stderr reminder on upstream wire-protocol sources (`heddle/schemas/v1/*`, `heddle/src/heddle/core/{envelope,messages,wire_json}.py`) and SDK `Wire.*` / `Models.*` codecs to run `/heddle-contract-sync` and consider `/cross-repo-pr`. |
+| [`guard-commit.sh`](guard-commit.sh) | `PreToolUse` on `Bash` | **Fail-closed** (`exit 2` on missing `python3`, empty/malformed JSON, unparseable commit commands, or unresolvable commit targets). Multi-repo aware: resolves each `git commit` command's own repository root (`cd`, subshells, `git -C`), reads `<repo>/.agents/guarded-paths` if present (Hooman Method `proj.5`), dry-runs combined `git add`/`git rm`, checks staged files, `git commit -a`, and pathspecs, and denies commits touching guarded globs. Repos without `.agents/guarded-paths` pass through untouched. |
+| [`post-edit-ruff.sh`](post-edit-ruff.sh) | `PostToolUse` on `Edit\|Write\|MultiEdit` | Non-blocking helper. On edits matching `heddle/src/*.py` or `heddle/tests/*.py`, runs `uv run ruff check --fix --quiet` inside that `heddle/` checkout (output capped at 20 lines; never hardcodes a clone path). |
 
-Both hooks exit 0 on the non-matching path so unrelated edits aren't
-affected.
+`workspace doc-check` (M2) mechanically verifies that every repo-scoped `case`
+pattern in `hooks/*.sh` and `hooks/*.json` matches at least one tracked file.
 
 ## Installing
-
-Two options.
 
 ### Option A — start fresh in a target without `.claude/settings.json`
 
 ```bash
-./install.sh --hooks <target>
+./heddle-workspace/install.sh --hooks .
 ```
 
-This copies `settings.template.json` to `<target>/.claude/settings.json`
-**only if no settings file exists yet**. It will not overwrite. Re-run
-without `--hooks` to add toolkit symlinks separately.
+This symlinks `hooks/*.sh` into `.claude/hooks/` and copies
+`settings.template.json` to `.claude/settings.json` **only if no settings file
+exists yet**. It never overwrites an existing `settings.json`.
 
-### Option B — merge into an existing `settings.json`
+### Option B — merge into an existing `.claude/settings.json`
 
-`install.sh` deliberately does not merge JSON (too fragile). Copy the
-`hooks:` block from `settings.template.json` into your existing
-`settings.json` by hand. If your file already has a `hooks:` key, merge
-arrays rather than replacing.
+Run `./heddle-workspace/install.sh --hooks .` first so `.claude/hooks/*.sh`
+symlinks are installed, then merge the `hooks:` block from
+`heddle-workspace/hooks/settings.template.json` into your existing
+`.claude/settings.json` by hand.
 
-## Tuning
+## Prerequisites
 
-The matchers in the template assume a workspace layout where `heddle/`
-and `heddle-sdk/` are immediate children of the workspace root. If
-your layout differs (e.g. heddle is a submodule), edit the `case`
-patterns in the hook commands.
-
-If you find a hook noisy in practice, change `PostToolUse` to
-`SessionEnd` for the ruff hook so it only runs at session boundaries.
+- `guard-readonly.sh` and `post-edit-ruff.sh` require `jq`. (`guard-readonly.sh`
+  fails closed if `jq` is absent; `post-edit-ruff.sh` exits 0.)
+- `guard-commit.sh` requires `python3`. (Fails closed if absent.)
 
 ## Rules for hooks
 
-- Hooks are Claude-only conveniences. A check a hook mirrors must also
-  exist where every agent sees it — CI, `/heddle-preflight`, or the repo's
-  `AGENTS.md` — and the hook only calls it.
-- Never hardcode an absolute path to a clone (a hook that `cd`s into a
-  different checkout silently checks the wrong tree). Use the tool's
-  project-directory variable or a repo-relative path.
-
-## What this template is NOT
-
-- Not a substitute for `/heddle-preflight`. Hooks are fast feedback;
-  preflight is the comprehensive pre-commit check.
-- Not a place to put repo-secret-bearing commands. Anything in
-  `settings.json` is committed (or symlinked) and visible to anyone
-  with read access.
+- Hooks are Claude-only accident-catchers, **not** a security boundary and not
+  a substitute for CI or `/heddle-preflight`. Every rule a hook enforces must
+  also live where every agent sees it (`AGENTS.md`, `.agents/guarded-paths`,
+  CI, `/heddle-preflight`). Note that `guard-commit.sh` inspects repository
+  state *before* a Bash command executes, so a single compound command that
+  both edits a clean tracked file and commits it cannot be caught before it
+  runs; the user-level push/merge guard (`~/.claude/hooks/guard-merge.sh`) and
+  PR review back it.
+- Never hardcode an absolute path to a clone. Scripts resolve paths from stdin
+  JSON and `${CLAUDE_PROJECT_DIR}`.
+- Never put secrets in `.claude/settings.json` or hook scripts.

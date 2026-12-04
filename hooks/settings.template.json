@@ -1,26 +1,36 @@
 {
-  "//": "Heddle-family hooks template. Merge into your .claude/settings.json (workspace or per-repo) by hand — install.sh --hooks copies this file only when no settings.json exists. See hooks/README.md.",
+  "//": "Heddle-family Claude Code hooks template. Run `./heddle-workspace/install.sh --hooks <target>` to symlink hooks/*.sh into .claude/hooks/ and copy this template when no .claude/settings.json exists. See heddle-workspace/hooks/README.md.",
   "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PROJECT_DIR:-.}\"/.claude/hooks/guard-readonly.sh",
+            "description": "Fail-closed guard blocking direct edits to vendored heddle-sdk/schemas/ and warning on wire-protocol edits"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PROJECT_DIR:-.}\"/.claude/hooks/guard-commit.sh",
+            "description": "Fail-closed commit guard enforcing each repo's .agents/guarded-paths (Hooman Method proj.5)"
+          }
+        ]
+      }
+    ],
     "PostToolUse": [
       {
         "matcher": "Edit|Write|MultiEdit",
         "hooks": [
           {
             "type": "command",
-            "command": "bash -lc 'f=\"$CLAUDE_FILE_PATHS\"; case \"$f\" in *heddle/src/*.py|*heddle/tests/*.py) cd \"$(echo \"$f\" | sed -E \"s|(.*/heddle)/.*|\\1|\")\" 2>/dev/null && uv run ruff check --fix --quiet \"$f\" 2>&1 | tail -20 ;; esac'",
-            "description": "Auto-fix ruff issues on Python edits inside heddle/"
-          }
-        ]
-      }
-    ],
-    "PreToolUse": [
-      {
-        "matcher": "Edit|Write|MultiEdit",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash -lc 'f=\"$CLAUDE_FILE_PATHS\"; case \"$f\" in *heddle/schemas/v1/*|*heddle/src/heddle/core/envelope.py|*heddle/src/heddle/core/messages.py|*heddle/src/heddle/core/wire_json.py|*heddle-sdk/dotnet/src/Heddle.Sdk/Wire.cs|*heddle-sdk/dotnet/src/Heddle.Sdk/Models.cs|*heddle-sdk/swift/Sources/HeddleActor/Wire.swift|*heddle-sdk/swift/Sources/HeddleActor/Models.swift|*heddle-sdk/jvm/core/src/main/kotlin/heddle/sdk/Wire.kt|*heddle-sdk/jvm/core/src/main/kotlin/heddle/sdk/Models.kt) echo \"NOTE: editing a wire-protocol artifact ($f). heddle/ is upstream; heddle-sdk/ vendors. Run /heddle-contract-sync after this edit, and consider /cross-repo-pr.\" >&2 ;; esac; exit 0'",
-            "description": "Warn when editing wire-protocol sources, schemas or SDK codecs; remind to run contract-sync"
+            "command": "\"${CLAUDE_PROJECT_DIR:-.}\"/.claude/hooks/post-edit-ruff.sh",
+            "description": "Auto-fix ruff issues on Python edits inside heddle/src/ or heddle/tests/"
           }
         ]
       }
