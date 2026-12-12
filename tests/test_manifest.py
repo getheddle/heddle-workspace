@@ -48,6 +48,7 @@ def test_render_gitignore(tmp_path: Path) -> None:
     assert "/(local-only)/" in out
     assert "/heddle/" in out
     assert "/app/" in out
+    assert "/.claude/settings.local.json" in out
     assert ".DS_Store" in out
 
 

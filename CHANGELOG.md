@@ -113,6 +113,16 @@ the next `install.sh` and need no note.
 
 ### Changed
 
+- **`manifest.render_gitignore()`:** now emits `/.claude/settings.local.json`
+  (agent-private per-machine settings), keeping `workspace doctor` in sync
+  with umbrella `.gitignore` files that ignore local Claude Code settings.
+  - **Migration:** Existing workspaces whose `.gitignore` does not yet list
+    `/.claude/settings.local.json` can add it (or re-run `workspace add`/`rm`)
+    so `workspace doctor` reports no `.gitignore` drift.
+- **`/heddle-preflight` (`heddle-workspace` section) & `AGENTS.md` *Gates*:**
+  aligned `shellcheck` to lint `install.sh hooks/*.sh` (matching CI), and
+  updated `install.sh` header/usage comments to reflect `#19` symlinking
+  `hooks/*.sh`.
 - **`/cross-repo-pr`:** aligned Steps 3–5 with Hooman Method `v1.4.1`
   draft-PR checkpoints (`cp.1`, `cp.6`) and principal-only merging
   (`decisions.4`).
