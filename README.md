@@ -177,8 +177,8 @@ the canonical answer:
 | `anchors/CONTRACT_MAP.md` | Schema source-of-truth, sync direction, wire-protocol contract. |
 | `skills/INDEX.md` + `skills/<name>/SKILL.md` | Canonical user-invokable workflows (`/heddle-orient`, etc.). |
 | `agents/INDEX.md` + `agents/<name>.md` | Canonical subagent definitions (architect, reviewers). |
-| `hooks/settings.template.json` | Opt-in hooks template for Python lint + cross-repo edit warnings. See `hooks/README.md`. |
-| `install.sh` | Legacy Claude bootstrap: symlink toolkit `skills/` and `agents/` into a target repo's `.claude/`; optional `--hooks` to drop the template. |
+| `hooks/settings.template.json` | Opt-in hooks template wiring the `hooks/*.sh` scripts: Python lint, a vendored-schema edit guard with wire-protocol reminders, and a guarded-paths commit guard. See `hooks/README.md`. |
+| `install.sh` | Legacy Claude bootstrap: symlink toolkit `skills/` and `agents/` into a target repo's `.claude/`; optional `--hooks` to symlink `hooks/*.sh` and drop the template. |
 | `bin/install-agent-adapters` | Install or refresh coding-agent adapters from the canonical toolkit files. |
 | `bin/workspace` | `workspace` CLI: `init / link / sync / status / add / rm / doctor / agent-adapters`. Requires `uv`. |
 | `src/heddle_workspace/` | Python package backing the CLI. |
@@ -374,11 +374,14 @@ subset or need to test against a temporary Codex home.
 ### Optional: enable hooks
 
 The toolkit ships an opt-in hooks template (`hooks/settings.template.json`)
-that adds two Claude Code hooks tuned to a Heddle workspace:
+that adds three Claude Code hooks tuned to a Heddle workspace:
 
 - **PostToolUse** — auto-`ruff --fix` on Python edits under `heddle/`.
-- **PreToolUse** — reminder to run `/heddle-contract-sync` when editing
-  wire-protocol sources, schemas or SDK codecs.
+- **PreToolUse** (edits) — blocks direct edits to vendored
+  `heddle-sdk/schemas/*` and reminds you to run `/heddle-contract-sync`
+  when editing wire-protocol sources, schemas or SDK codecs.
+- **PreToolUse** (`Bash`) — blocks `git commit`s that touch a path listed
+  in the repo's `.agents/guarded-paths`.
 
 Enable when running the installer:
 
@@ -386,8 +389,9 @@ Enable when running the installer:
 ./heddle-workspace/install.sh --workspace --hooks .
 ```
 
-The flag copies the template only if no `.claude/settings.json` exists
-yet. If you already have one, see `hooks/README.md` for manual merge.
+The flag symlinks `hooks/*.sh` into `.claude/hooks/` and copies the
+template only if no `.claude/settings.json` exists yet. If you already
+have one, see `hooks/README.md` for manual merge.
 
 ### Optional: further Claude Code tuning
 
