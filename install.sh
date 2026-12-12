@@ -9,7 +9,7 @@
 # Usage:
 #   ./install.sh <target-repo-path>            # single-repo install
 #   ./install.sh --workspace <workspace-path>  # workspace install
-#   ./install.sh --hooks <target>              # also drop hooks template
+#   ./install.sh --hooks <target>              # also symlink hooks/*.sh and drop template
 #
 # Single-repo mode (default): creates symlinks inside
 # <target>/.claude/skills/ and <target>/.claude/agents/ pointing back
@@ -22,7 +22,8 @@
 # parent directory holding the Heddle family repos and consuming apps
 # as flat siblings. See anchors/WORKSPACE.md for the convention.
 #
-# Hooks (--hooks): copies hooks/settings.template.json to
+# Hooks (--hooks): symlinks each hooks/*.sh script into
+# <target>/.claude/hooks/ and copies hooks/settings.template.json to
 # <target>/.claude/settings.json ONLY if no settings.json exists. We
 # never merge JSON automatically — if a settings file already exists,
 # see hooks/README.md for the manual merge steps. Can be combined with
@@ -61,7 +62,7 @@ if [[ $# -ne 1 ]]; then
     echo "usage:" >&2
     echo "  $0 <target-repo-path>            # single-repo install" >&2
     echo "  $0 --workspace <workspace-path>  # workspace install" >&2
-    echo "  $0 --hooks <target>              # also drop hooks template" >&2
+    echo "  $0 --hooks <target>              # also symlink hooks/*.sh and drop template" >&2
     echo "  $0 --mcp <target>                # also drop .mcp.json template" >&2
     exit 2
 fi

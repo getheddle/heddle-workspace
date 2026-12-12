@@ -6,7 +6,7 @@ Governed by the [Hooman Method](https://github.com/hooman/hooman-method) **`v1.4
 ([agent rules](https://github.com/hooman/hooman-method/blob/v1.4.1/skills/hooman-assistant/SKILL.md)).
 Install the `hooman-assistant` skill once per machine; this repo carries no vendored copy.
 
-- **Gates:** `uv run pytest -q`, `shellcheck install.sh`, `uv run workspace doc-check --repo heddle-workspace`
+- **Gates:** `uv run pytest -q`, `shellcheck install.sh hooks/*.sh`, `uv run workspace doc-check --repo heddle-workspace`
 - **Guarded paths:** `.agents/guarded-paths` (change only through PRs the principal merges)
 - **Records:** `anchors/` (invariants & philosophy), `CHANGELOG.md` (behavioural decisions & migrations), and the enclosing workspace's `roadmap/README.md` (tracks, dated decisions & next action)
 

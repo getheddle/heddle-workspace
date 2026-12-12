@@ -124,6 +124,9 @@ def render_gitignore(manifest: Manifest) -> str:
     lines.extend(
         [
             "",
+            "# Agent-private local settings (per-machine; never shared)",
+            "/.claude/settings.local.json",
+            "",
             "# Machine noise",
             ".DS_Store",
             "",

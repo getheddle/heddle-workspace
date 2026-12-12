@@ -103,8 +103,8 @@ uvx --from mkdocs --with mkdocs-material mkdocs build --strict
 # Unit tests
 uv run pytest -q
 
-# Shell lint on install.sh (CI runs this)
-shellcheck install.sh
+# Shell lint on install.sh and hook scripts (CI runs this)
+shellcheck install.sh hooks/*.sh
 
 # Written-claims check (repo-qualified paths, hook patterns, links)
 uv run workspace doc-check --repo heddle-workspace
