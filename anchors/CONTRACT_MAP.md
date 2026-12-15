@@ -5,13 +5,35 @@ live, and what do I do when they change?"
 
 ## The contract
 
-The Heddle wire protocol is intentionally small:
+The Heddle wire protocol is intentionally small. Every message is one
+**frame** carrying one typed **body**:
 
-| Envelope | Defined in | Purpose |
-|---|---|---|
-| `TaskMessage` | `heddle.core.messages` (Pydantic) | A unit of work dispatched to a worker |
-| `TaskResult` | `heddle.core.messages` (Pydantic) | A worker's response |
-| `OrchestratorGoal` | `heddle.core.messages` (Pydantic) | A higher-level goal handed to an orchestrator |
+| Type | Defined in | `payload_type` | Purpose |
+|---|---|---|---|
+| `WireEnvelope` (frame) | `heddle.core.envelope` (Pydantic) | — | Identity (`message_id`), `origin`, `correlation_id`, `causation_id`, `occurred_at` / `recorded_at`, the body in `payload`, and the Middleware Lane (`_`-prefixed keys) |
+| `TaskMessage` (body) | `heddle.core.messages` | `core.TaskMessage` | A unit of work dispatched to a worker |
+| `TaskResult` (body) | `heddle.core.messages` | `core.TaskResult` | A worker's response |
+| `OrchestratorGoal` (body) | `heddle.core.messages` | `core.OrchestratorGoal` | A higher-level goal handed to an orchestrator |
+
+Parsing is two steps: validate the frame, then pick the body model by
+`payload_type` from a registry each module populates at import (core owns the
+registry, never its entries; Invariant #23). The frame is strict — unknown
+top-level keys are rejected unless `_`-prefixed. Bodies are tolerant readers —
+unknown body keys are accepted and dropped. Timestamps live only on the frame
+(RFC 3339 with a UTC offset). Only `core.*` bodies are part of the exported
+contract; a contrib body that rides the frame is not exported to `schemas/v1/`
+or vendored to SDKs. `CheckpointState` is persisted state, not a message; it
+has a schema but is not framed.
+
+**Message text follows two I-JSON rules** (RFC 7493): member names are unique
+in every object at every depth, and numbers are finite (no `NaN`,
+`Infinity`, or fraction/exponent overflowing a double; integer literals keep
+their exact value). A message that breaks either is a `frame` rejection,
+before any schema runs, so no two receivers can read one message differently.
+JSON Schema can't express this, so the decoder enforces it: heddle decodes with
+`heddle.core.wire_json.loads` and sends with `allow_nan=False`, and each SDK
+has its own strict decoder. The full rule is in
+`heddle/schemas/v1/fixtures/README.md` ("Message text: two I-JSON rules").
 
 Plus per-worker I/O schemas — defined per-worker in YAML, or by Pydantic
 model reference (`input_schema_ref` / `output_schema_ref`).
@@ -19,25 +41,30 @@ model reference (`input_schema_ref` / `output_schema_ref`).
 ## Source of truth
 
 ```text
-              heddle.core.messages (Pydantic)            ← source of truth
+      heddle.core.envelope + heddle.core.messages (Pydantic)  ← source of truth
                           │
-                          │ exported via schema generator
+                          │ tools/export_schemas.py
                           ▼
-              heddle/schemas/v1/*.schema.json            ← JSON Schema, in heddle repo
+      heddle/schemas/v1/*.schema.json                ← frame + body schemas (draft 2020-12)
+      heddle/schemas/v1/fixtures/                    ← valid/invalid wire messages + manifest.json
                           │
                           │ vendored via tools/sync_schemas.py
                           ▼
-              heddle-sdk/schemas/v1/*.schema.json        ← vendored copy
-              heddle-sdk/schemas/manifest.json           ← records upstream commit + hashes
+      heddle-sdk/schemas/v1/ (schemas + fixtures)    ← vendored copy
+      heddle-sdk/schemas/manifest.json               ← upstream commit + hashes
                           │
-                          ├─► dotnet/src/Heddle.Sdk/Models/    (manually-aligned .NET models)
-                          ├─► swift/Sources/HeddleActor/Models/ (manually-aligned Swift models)
-                          └─► jvm/core/src/main/kotlin/heddle/sdk/Models.kt (manually-aligned JVM models)
+                          ├─► dotnet/src/Heddle.Sdk/Wire.cs, Models.cs                  (.NET)
+                          ├─► swift/Sources/HeddleActor/Wire.swift, Models.swift        (Swift)
+                          └─► jvm/core/src/main/kotlin/heddle/sdk/Wire.kt, Models.kt    (JVM)
 ```
 
 The Python Pydantic models are authoritative. The JSON Schema files are
-the *interchange* format. The language-specific models are derived (today
-by hand, with regression tests guarding the contract).
+the *interchange* format, and the fixtures are the *behavioral* contract:
+an implementation conforms when it gives the runtime's verdict on every
+fixture, at the layer the fixture names (`frame`, `body`, `dispatch`). The
+language codecs are written by hand and held to the fixtures by each SDK's
+test suite; heddle's `tests/test_wire_fixtures.py` holds the Python runtime
+to the same files.
 
 ## NATS subject conventions
 
@@ -51,9 +78,9 @@ These names are part of the contract — exact bytes, same in every SDK.
 | `heddle.tasks.dead_letter` | Unroutable or rate-limited tasks | router → dead-letter consumer |
 | `heddle.results.{parent_task_id}` | Results from a worker, addressed to the task's parent | worker → orchestrator or standalone caller |
 | `heddle.results.default` | Results for standalone tasks (where `parent_task_id` is null) | worker → caller |
+| `heddle.control.reload` | Config hot-reload broadcast | control-plane → workers |
 
 The worker always publishes to `heddle.results.{parent_task_id or "default"}` — that is the wire-level form. For orchestrator-dispatched tasks the orchestrator sets `parent_task_id == goal_id`, so orchestrator code subscribes to `heddle.results.{goal_id}` in practice; the underlying subject is still parameterized by `parent_task_id` on the worker side. The canonical form for SDK and foreign-actor docs is `parent_task_id`.
-| `heddle.control.reload` | Config hot-reload broadcast | control-plane → workers |
 
 ## Queue groups
 
@@ -71,14 +98,14 @@ which kind is available.
 
 Control subjects carry **out-of-band signals to running actors** —
 hot-reload broadcasts, future shutdown signals, future health pings.
-They are deliberately separate from the actor envelope family
-(`TaskMessage` / `TaskResult` / `OrchestratorGoal`):
+They are deliberately separate from the framed actor messages
+(`TaskMessage` / `TaskResult` / `OrchestratorGoal` bodies):
 
-| | Actor envelopes | Control subjects |
+| | Actor messages | Control subjects |
 |---|---|---|
 | Subject prefix | `heddle.tasks.*`, `heddle.results.*`, `heddle.goals.*` | `heddle.control.*` |
-| Payload | Typed Pydantic models, schema-declared | Currently raw dicts; not in `schemas/v1/` |
-| Validated by | `core.contracts` shallow validation | Publisher discipline — no validator runs |
+| Payload | `WireEnvelope` frame + typed body, schema-declared | Currently raw dicts; not in `schemas/v1/` |
+| Validated by | Two-step frame/body parse; `core.contracts` shallow validation of worker I/O | Publisher discipline — no validator runs |
 | Direction | Actor-to-actor | Control plane → actors (fanout) |
 
 ### Reserved control subjects today
@@ -122,16 +149,18 @@ demonstrated the growth that justifies the typed-envelope cost.
 
 The wire envelope has two addressable surfaces:
 
-1. **Application contract** — the Pydantic models in
-   `heddle.core.messages` and the matching JSON Schemas in
+1. **Application contract** — the frame's declared fields and the body
+   models in `heddle.core.messages`, with the matching JSON Schemas in
    `schemas/v1/`. Application code reads and writes these fields.
    Strictly typed; changes follow the workflows in this document.
-2. **Middleware lane** — top-level keys on the JSON envelope whose
+2. **Middleware lane** — top-level keys on the `WireEnvelope` frame whose
    names **start with an underscore**. Owned by tagged middleware
-   modules, not application code. **Not declared in the schemas.**
-   Senders MAY include them; receivers MUST tolerate their presence
-   without validation; application code SHOULD NOT read or write them
-   directly.
+   modules, not application code. The frame schema admits them with
+   `patternProperties: {"^_": {}}` (any value) but declares no
+   individual key. Senders MAY include them; receivers MUST tolerate
+   their presence without validating their contents; application code
+   SHOULD NOT read or write them directly. Lane keys live only on the
+   frame, never inside a body.
 
 Modern messaging stacks all separate these lanes (HTTP body vs
 traceparent header; Kafka body vs headers; gRPC message vs metadata;
@@ -169,24 +198,29 @@ Adding a new reserved key requires:
 
 ### Rules
 
-- **Application Pydantic models** (`heddle.core.messages`) MUST NOT
+- **Application Pydantic models** (the frame and the bodies) MUST NOT
   declare fields whose names start with `_`. The middleware lane is
   reserved.
 - **JSON Schemas** in `schemas/v1/` MUST NOT declare properties whose
   names start with `_`. Middleware-lane fields are intentionally
   unschema'd to preserve forward compatibility.
-- **Schemas SHOULD NOT set top-level `additionalProperties: false`.**
-  Heddle's Invariant 4 ("Shallow JSON Schema validation") and the
-  middleware lane both depend on receivers tolerating unknown extras.
-  If a future change makes strict validation necessary, the schema
-  MUST also include `patternProperties: { "^_": {} }` to carve the
-  middleware lane back out.
+- **The frame schema is strict and carves the lane out.**
+  `wire_envelope.schema.json` sets `additionalProperties: false` (a
+  misspelled frame field is rejected) together with
+  `patternProperties: { "^_": {} }`, so `_` keys always pass. Any
+  schema that sets `additionalProperties: false` MUST carry the same
+  carve-out. **Body schemas stay open**: receivers accept unknown body
+  keys, which is how bodies grow by optional fields.
 - **Middleware modules** (those listed in the allowlist above) MUST
   only read and write `_`-prefixed keys on the wire carrier. Reading
   or writing a non-`_` key on the carrier is a violation.
-- **SDKs (any language) MUST propagate underscore-prefixed keys
-  unchanged.** They don't parse or modify them. They MAY ignore them
-  entirely. They MUST NOT reject envelopes that include them.
+- **Every actor, in any language, MUST propagate underscore-prefixed
+  keys unchanged** (Invariant #22): a worker copies the inbound task
+  frame's lane onto its result frame; the router republishes the
+  inbound frame; an orchestrator copies a goal's lane onto the subtasks
+  it dispatches and onto the final result. SDKs carry lane values as
+  opaque JSON — they don't parse or modify them — and MUST NOT reject
+  frames that include them.
 
 ### Enforcement
 
@@ -200,7 +234,9 @@ strength:
    the underscore carve-out.
 2. **Tests** — `heddle/tests/test_envelope_convention.py` pins the
    runtime contract: middleware fields round-trip through Pydantic
-   without rejection or contamination of the typed envelope.
+   without rejection or contamination of the typed envelope. The
+   conformance fixture `task_message_middleware_lane.json` holds every
+   SDK to the same rule.
 3. **This document** — the human-readable rule, for new contributors
    and reviewers.
 
@@ -208,31 +244,38 @@ Drift on any of the three layers is recoverable but visible.
 
 ## When the contract changes
 
-### Adding a new optional field
+The frame and core body fields were **locked on 2026-11-06** (Heddle-Platform
+workspace, session K, decision 3): any field change below needs a new
+recorded decision first.
+New cross-cutting needs ride the Middleware Lane instead.
 
-1. Add the field to the relevant Pydantic model in
-   `heddle.core.messages` with a default value.
-2. Regenerate `heddle/schemas/v1/*.schema.json` (heddle's schema
-   exporter).
+### Adding a new optional body field
+
+1. Add the field to the relevant body model in `heddle.core.messages`
+   with a default value.
+2. Regenerate the schemas (`tools/export_schemas.py`) and add or update
+   fixtures in `heddle/schemas/v1/fixtures/` (and `manifest.json`).
 3. Run `python tools/sync_schemas.py --update --upstream ../heddle` from
-   `heddle-sdk` to vendor the new schemas.
-4. Add the field to the .NET, Swift, and JVM models. Both must compile with
-   the field omitted from incoming JSON.
+   `heddle-sdk` to vendor the new schemas and fixtures.
+4. Add the field to the .NET, Swift, and JVM bodies and codecs. Every SDK
+   must pass every fixture, including frames that omit the field.
 5. Update `docs/foreign-actors.md` in heddle if the field is observable
    to processor workers.
 6. Run `/heddle-contract-sync` and `/heddle-preflight` in both repos.
 
-### Adding a required field — don't
+### Adding a required body field, or changing a body's meaning — new `payload_type`
 
-This is a wire-breaking change. Old workers will reject messages from new
-producers, and new workers will reject messages from old producers.
-Prefer: ship an optional field, migrate consumers, then plan a separate
-version bump.
+Within v1, bodies grow only by optional fields with defaults (see
+`heddle/schemas/v1/fixtures/README.md`). A new required field, a removed
+field, or a changed meaning is breaking: old receivers reject messages
+from new producers. Define a new `payload_type` (for example
+`core.TaskMessageV2`) instead of editing the existing body.
 
-### Renaming or removing a field
+### Changing the frame
 
-Wire-breaking. Treat as a v2 conversation. Open an ADR in `warp-design`
-or a discussion before implementing.
+Adding, renaming or removing a frame field is a v2 conversation
+(`schemas/v2/`): every SDK's frame codec changes. Open an ADR in
+`warp-design` or a discussion before implementing.
 
 ### Adding a new subject
 
@@ -241,16 +284,19 @@ or a discussion before implementing.
 2. Add it to `heddle/docs/ARCHITECTURE.md` (NATS subjects table) and to
    `heddle-workspace/anchors/CONTRACT_MAP.md` (this file).
 3. Add it to each SDK's `Subjects` helper, byte-identical.
-4. If the subject carries a new envelope shape, follow the "adding a new
-   field" workflow first to get the envelope into the schemas.
+4. If the subject carries a new body, register a new `payload_type`,
+   export its schema and add fixtures before any SDK uses it.
 
 ## Verification
 
 | Check | Command | Where |
 |---|---|---|
-| Schema sync up to date | `python tools/sync_schemas.py --check` | `heddle-sdk/` |
-| .NET contract tests | `dotnet test dotnet/tests/Heddle.Sdk.Tests/Heddle.Sdk.Tests.csproj` | `heddle-sdk/` |
-| Swift contract tests | `swift test --package-path swift` | `heddle-sdk/` |
-| JVM contract tests | `./jvm/gradlew -p jvm test` | `heddle-sdk/` |
-| Python message tests | `uv run pytest tests/ -k messages` | `heddle/` |
+| Schemas and fixtures exported, no drift | `uv run python tools/export_schemas.py --check` | `heddle/` |
+| Python runtime vs fixtures (including the I-JSON text rules) | `uv run pytest tests/test_wire_fixtures.py` | `heddle/` |
+| Lane convention lint | `uv run python tools/check_envelope_convention.py` | `heddle/` |
+| Vendored schemas and fixtures match manifest | `python tools/sync_schemas.py --check` | `heddle-sdk/` |
+| Vendored copy matches upstream checkout | `python tools/sync_schemas.py --check-upstream --upstream ../heddle` | `heddle-sdk/` |
+| .NET contract + fixture tests | `dotnet test dotnet/tests/Heddle.Sdk.Tests/Heddle.Sdk.Tests.csproj` | `heddle-sdk/` |
+| Swift contract + fixture tests | `swift test --package-path swift` | `heddle-sdk/` |
+| JVM contract + fixture tests | `./jvm/gradlew -p jvm test` | `heddle-sdk/` |
 | Whole preflight | `/heddle-preflight` | anywhere |

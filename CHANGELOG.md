@@ -113,6 +113,14 @@ the next `install.sh` and need no note.
 
 ### Changed
 
+- **Reconciled `anchors/INVARIANTS.md` and `anchors/CONTRACT_MAP.md` with
+  `WireEnvelope`, Invariants #22–#24, I-JSON message-text rules, conformance
+  fixtures, and JVM SDK parity (`#10`):** updated framework invariant count
+  (`21` → `24`) and red-line count (`eight` → `nine`), added explicit
+  `Enforcement` lines to C2–C7 (`proj.4`), documented two-step `WireEnvelope`
+  parsing and Middleware Lane per-actor propagation, dropped removed
+  `heddle.contrib.events` mentions, fixed the split `heddle.control.reload`
+  table row, and updated the verification matrix.
 - **`manifest.render_gitignore()`:** now emits `/.claude/settings.local.json`
   (agent-private per-machine settings), keeping `workspace doctor` in sync
   with umbrella `.gitignore` files that ignore local Claude Code settings.
